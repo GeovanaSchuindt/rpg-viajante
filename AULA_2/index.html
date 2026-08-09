@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Scanner Temporal — Câmara Tátil</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{width:100%;height:100%;overflow:hidden;background:#050210;
+    font-family:'Trebuchet MS',system-ui,sans-serif;-webkit-tap-highlight-color:transparent;
+    -webkit-user-select:none;user-select:none;touch-action:none;}
+  #camera{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#0a0812;}
+  #cena{position:fixed;inset:0;z-index:1;}
+  canvas{display:block;}
+  #hud{position:fixed;inset:0;z-index:3;pointer-events:none;}
+  #hud .corner{position:absolute;width:40px;height:40px;border-color:#c88aff;opacity:.85;}
+  #hud .tl{top:16px;left:16px;border-top:3px solid;border-left:3px solid;}
+  #hud .tr{top:16px;right:16px;border-top:3px solid;border-right:3px solid;}
+  #hud .bl{bottom:16px;left:16px;border-bottom:3px solid;border-left:3px solid;}
+  #hud .br{bottom:16px;right:16px;border-bottom:3px solid;border-right:3px solid;}
+  #hud .titulo{position:absolute;top:22px;left:50%;transform:translateX(-50%);
+    color:#d0a8ff;font-size:11px;letter-spacing:4px;text-transform:uppercase;
+    background:rgba(20,6,42,.55);padding:6px 16px;border-radius:3px;border:1px solid rgba(190,120,255,.3);
+    white-space:nowrap;}
+  #hud .contador{position:absolute;top:54px;left:50%;transform:translateX(-50%);
+    color:#f0dcff;font-size:10px;letter-spacing:2px;text-transform:uppercase;
+    background:rgba(20,6,42,.45);padding:4px 12px;border-radius:3px;}
+  #abertura{position:fixed;inset:0;z-index:40;background:#050210;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;}
+  #abertura .molduraNave{position:absolute;inset:12px;border:1.5px solid rgba(90,200,255,.3);
+    border-radius:14px;pointer-events:none;}
+  #abertura .cantoN{position:absolute;width:34px;height:34px;border-color:#5ad0ff;}
+  #abertura .cantoN.a{top:20px;left:20px;border-top:3px solid;border-left:3px solid;}
+  #abertura .cantoN.b{top:20px;right:20px;border-top:3px solid;border-right:3px solid;}
+  #abertura .cantoN.c{bottom:20px;left:20px;border-bottom:3px solid;border-left:3px solid;}
+  #abertura .cantoN.d{bottom:20px;right:20px;border-bottom:3px solid;border-right:3px solid;}
+  #abertura .hudN{position:absolute;top:30px;left:0;right:0;display:flex;justify-content:space-between;
+    padding:0 34px;color:#7fd4ff;font-size:9px;letter-spacing:2px;text-transform:uppercase;}
+  #abertura video{width:100%;max-width:520px;border-radius:12px;
+    box-shadow:0 0 40px rgba(90,200,255,.3);background:#000;}
+  #abertura .msgNave{color:#afe4ff;font-size:13px;letter-spacing:2px;text-transform:uppercase;
+    margin-top:18px;text-align:center;min-height:16px;}
+  #btnMissao{margin-top:22px;background:rgba(58,160,255,.18);border:1.5px solid #5ad0ff;color:#cdefff;
+    padding:15px 44px;font-size:16px;letter-spacing:2px;text-transform:uppercase;border-radius:30px;
+    font-family:inherit;opacity:0;pointer-events:none;transition:opacity .6s;}
+  #btnMissao.on{opacity:1;pointer-events:auto;}
+  #btnMissao:active{background:#5ad0ff;color:#02132c;}
+  #pulinho{position:absolute;top:14px;left:14px;width:78px;height:78px;z-index:42;
+    background:transparent;border:none;}
+  #pulinho .pt{position:absolute;top:20px;left:20px;width:11px;height:11px;border-radius:50%;
+    background:#5ad0ff;box-shadow:0 0 12px #5ad0ff;opacity:.55;}
+  #scanline{position:fixed;left:0;right:0;height:3px;z-index:2;
+    background:linear-gradient(90deg,transparent,#c88aff,transparent);
+    box-shadow:0 0 20px #c88aff;opacity:.6;pointer-events:none;}
+  #dica{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);z-index:4;
+    color:#e8d4ff;font-size:12px;letter-spacing:2px;text-transform:uppercase;text-align:center;
+    background:rgba(20,6,42,.55);padding:9px 20px;border-radius:3px;border:1px solid rgba(190,120,255,.3);
+    width:80%;max-width:340px;transition:opacity .4s;}
+  #painel{position:fixed;left:50%;bottom:70px;transform:translateX(-50%) translateY(20px);
+    z-index:6;width:86%;max-width:360px;
+    background:rgba(16,6,38,.88);border:1.5px solid #c88aff;border-radius:16px;
+    backdrop-filter:blur(10px);padding:18px;
+    box-shadow:0 0 40px rgba(200,138,255,.4);
+    opacity:0;pointer-events:none;transition:opacity .4s ease, transform .4s ease;}
+  #painel.on{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0);}
+  #painel .rot{color:#d0a8ff;font-size:10px;letter-spacing:3px;text-transform:uppercase;
+    text-align:center;margin-bottom:4px;}
+  #painel .nome{color:#f0dcff;font-size:20px;font-weight:bold;text-align:center;margin-bottom:6px;
+    text-shadow:0 0 14px rgba(200,138,255,.5);}
+  #painel .instr{color:#c0a8d8;font-size:12px;text-align:center;margin-bottom:14px;}
+  #painel .visor{height:56px;margin-bottom:14px;border-radius:10px;
+    border:1.5px solid rgba(190,120,255,.4);background:rgba(24,8,48,.6);
+    display:flex;align-items:center;justify-content:center;
+    color:#f0dcff;font-size:34px;font-weight:bold;box-shadow:inset 0 0 22px rgba(160,90,255,.2);}
+  #padObj{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;}
+  #padObj button{height:52px;border-radius:10px;font-family:inherit;font-weight:bold;
+    font-size:21px;color:#f0dcff;background:rgba(var(--cor),.18);
+    border:1.5px solid rgba(var(--cor),.55);
+    box-shadow:0 0 16px rgba(var(--cor),.25), inset 0 0 14px rgba(var(--cor),.12);
+    transition:background .12s;}
+  #padObj button:active{background:rgb(var(--cor));color:#180436;
+    box-shadow:0 0 30px rgba(var(--cor),.9), inset 0 0 18px rgba(255,255,255,.4);}
+  #padObj .ok{grid-column:span 4;height:46px;font-size:15px;letter-spacing:2px;text-transform:uppercase;
+    background:rgba(122,255,200,.16);border-color:rgba(122,255,200,.6);color:#c0ffe4;
+    box-shadow:0 0 18px rgba(122,255,200,.3);}
+  #padObj .ok:active{background:#7affc8;color:#06331f;}
+  #msg{position:fixed;bottom:250px;left:50%;transform:translateX(-50%);z-index:5;
+    color:#e8d4ff;font-size:13px;letter-spacing:2px;text-transform:uppercase;text-align:center;
+    width:90%;max-width:400px;line-height:1.5;min-height:18px;transition:opacity .4s;opacity:0;}
+  #msg.on{opacity:1;} #msg.err{color:#ffb0ba;} #msg.ok{color:#c0ffe4;}
+  #flash{position:fixed;inset:0;z-index:12;background:#f0dcff;opacity:0;
+    pointer-events:none;transition:opacity .12s;}
+  #start{position:fixed;inset:0;z-index:20;background:#050210;
+    display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;padding:30px;text-align:center;}
+  #start h1{color:#f0dcff;font-size:22px;letter-spacing:1px;}
+  #start p{color:#c0a8d8;font-size:14px;line-height:1.5;max-width:320px;}
+  #start button{background:rgba(160,90,255,.2);border:1.5px solid #c88aff;color:#f0dcff;
+    padding:15px 40px;font-size:16px;letter-spacing:2px;text-transform:uppercase;border-radius:30px;
+    font-family:inherit;}
+  #start button:active{background:#c88aff;color:#180436;}
+  #erroCam{color:#ffb0ba;font-size:13px;margin-top:10px;max-width:320px;display:none;}
+  #vitoria{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:20px;text-align:center;padding:24px;
+    background:radial-gradient(ellipse 70% 60% at 50% 45%, rgba(40,10,70,.7), rgba(6,2,16,.95) 80%);
+    opacity:0;pointer-events:none;transition:opacity 1s ease;}
+  #vitoria.on{opacity:1;pointer-events:auto;}
+  .vt-selo{width:104px;height:104px;border-radius:50%;
+    background:radial-gradient(circle at 40% 35%, #4a2a78, #180436);
+    border:2px solid #c88aff;box-shadow:0 0 40px rgba(200,138,255,.6);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .vt-num{color:#f0dcff;font-size:34px;font-weight:bold;}
+  .vt-check{color:#6affc8;font-size:22px;margin-top:2px;}
+  .vt-titulo{color:#f0dcff;font-size:26px;font-weight:bold;text-shadow:0 0 20px rgba(200,138,255,.6);}
+  .vt-frag{color:#d0a8ff;font-size:15px;letter-spacing:2px;text-transform:uppercase;}
+  .vt-contador .dot{display:inline-block;width:16px;height:16px;border-radius:50%;margin:0 5px;
+    border:2px solid rgba(190,120,255,.5);}
+  .vt-contador .dot.on{background:#6affc8;border-color:#6affc8;box-shadow:0 0 14px rgba(90,255,190,.7);}
+  .vt-cont-txt{color:#d0a8ff;font-size:12px;letter-spacing:3px;text-transform:uppercase;margin-top:8px;}
+  .vt-gancho{color:#e8d4ff;font-size:15px;max-width:320px;line-height:1.5;}
+  .vt-som{background:rgba(160,90,255,.2);border:1.5px solid #c88aff;color:#f0dcff;
+    padding:11px 26px;font-size:14px;border-radius:26px;font-family:inherit;}
+</style>
+</head>
+<body>
+
+<div id="abertura">
+  <div class="molduraNave"></div>
+  <div class="cantoN a"></div><div class="cantoN b"></div>
+  <div class="cantoN c"></div><div class="cantoN d"></div>
+  <div class="hudN">
+    <span>NAVE CRONOS · SETOR 7</span>
+    <span>TRANSMISSÃO · 2157</span>
+  </div>
+  <video id="videoJose" playsinline preload="auto" src="video-aula2.mp4"></video>
+  <div class="msgNave" id="msgNave">Toque para receber a transmissão do José</div>
+  <button id="btnMissao">Começar a missão</button>
+</div>
+<button id="pulinho" aria-label=" "><span class="pt"></span></button>
+
+<video id="camera" playsinline autoplay muted></video>
+<div id="cena"></div>
+<div id="scanline"></div>
+<audio id="vozMissao" src="voz-missao2.mp3" preload="auto"></audio>
+<div id="hud">
+  <div class="corner tl"></div><div class="corner tr"></div>
+  <div class="corner bl"></div><div class="corner br"></div>
+  <div class="titulo">Scanner Temporal · Ativo</div>
+  <div class="contador" id="contExplora">Contados: 0 de 3</div>
+</div>
+<div id="msg"></div>
+<div id="painel">
+  <div class="rot">Terminal Temporal</div>
+  <div class="nome" id="pNome">—</div>
+  <div class="instr">Quantos objetos como este havia na caixa?</div>
+  <div class="visor" id="pVisor"></div>
+  <div id="padObj">
+    <button data-q="0">0</button><button data-q="1">1</button>
+    <button data-q="2">2</button><button data-q="3">3</button>
+    <button data-q="4">4</button><button data-q="5">5</button>
+    <button data-q="6">6</button><button data-q="apagar" style="font-size:13px">Apagar</button>
+    <button class="ok" id="okObj">Confirmar</button>
+  </div>
+</div>
+<div id="dica">Aponte e toque em cada objeto flutuante</div>
+<div id="flash"></div>
+<div id="vitoria">
+  <div class="vt-selo"><div class="vt-num">02</div><div class="vt-check">✓</div></div>
+  <div class="vt-titulo">Missão 02 concluída!</div>
+  <div class="vt-frag">2º Fragmento do Tempo recuperado</div>
+  <div class="vt-contador">
+    <span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span>
+    <div class="vt-cont-txt">2 de 4</div>
+  </div>
+  <div class="vt-gancho">José está preparando uma mensagem para vocês...</div>
+  <button id="btnSom" class="vt-som">🔊 Ouvir de novo</button>
+</div>
+<div id="start">
+  <h1>Scanner Temporal</h1>
+  <p>Aponte a câmera para o ambiente. Os fragmentos de textura vão aparecer flutuando. Toque em cada um e diga quantos havia na caixa.</p>
+  <button id="btnStart">Ligar scanner</button>
+  <div id="erroCam"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const abertura=document.getElementById('abertura');
+const videoJose=document.getElementById('videoJose');
+const btnMissao=document.getElementById('btnMissao');
+const msgNave=document.getElementById('msgNave');
+
+function irParaScanner(){
+  if(videoJose){ videoJose.pause(); }
+  abertura.style.display='none';
+  document.getElementById('pulinho').style.display='none';
+}
+videoJose.addEventListener('click', ()=>{
+  if(videoJose.paused){ videoJose.play(); msgNave.textContent='Transmissão em andamento...'; }
+  else { videoJose.pause(); }
+});
+videoJose.addEventListener('play', ()=>{ msgNave.textContent='Transmissão em andamento...'; });
+videoJose.addEventListener('ended', ()=>{
+  msgNave.textContent='Transmissão concluída';
+  btnMissao.classList.add('on');
+});
+btnMissao.addEventListener('click', irParaScanner);
+document.getElementById('pulinho').addEventListener('click', irParaScanner);
+
+const CONFIG = { senha:'222' };
+const OBJETOS = [
+  { tipo:'macio', cor:0xff8ac0, corRGB:'255,138,192', nome:'Superfície Macia', img:'obj-macio.png', prop:0.63 },
+  { tipo:'liso', cor:0x6ac8ff, corRGB:'106,200,255', nome:'Superfície Lisa', img:'obj-liso.png', prop:0.73 },
+  { tipo:'aspero', cor:0xffa040, corRGB:'255,160,64', nome:'Superfície Áspera', img:'obj-aspero.png', prop:0.55 },
+];
+let scene, camera, renderer, raycaster, objetos3d=[], clock, contados=0, travado=false;
+const painel=document.getElementById('painel');
+const pNome=document.getElementById('pNome'), pVisor=document.getElementById('pVisor');
+const padObj=document.getElementById('padObj');
+const dica=document.getElementById('dica'), contExplora=document.getElementById('contExplora');
+const msg=document.getElementById('msg'), flash=document.getElementById('flash');
+document.getElementById('btnStart').onclick=ligarScanner;
+async function ligarScanner(){
+  const erro=document.getElementById('erroCam');
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:{ideal:'environment'} }, audio:false });
+    const v=document.getElementById('camera');
+    v.srcObject=stream; await v.play();
+    document.getElementById('start').style.display='none';
+    iniciar3D();
+  }catch(e){
+    erro.style.display='block';
+    erro.textContent='Câmera não disponível ('+e.name+'). O scanner vai abrir com fundo escuro.';
+    setTimeout(()=>{ document.getElementById('start').style.display='none'; iniciar3D(); }, 1800);
+  }
+}
+function iniciar3D(){
+  scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,100);
+  camera.position.set(0,0,6);
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setClearColor(0x000000,0);
+  document.getElementById('cena').appendChild(renderer.domElement);
+  scene.add(new THREE.AmbientLight(0xffffff,0.9));
+  const l1=new THREE.PointLight(0xffffff,1.2,50); l1.position.set(3,4,6); scene.add(l1);
+  const posX=[-2.2,0,2.2];
+  const texLoader=new THREE.TextureLoader();
+  OBJETOS.forEach((o,i)=>{
+    const grp=new THREE.Group(); grp.position.set(posX[i],0,0); scene.add(grp);
+    const tex=texLoader.load(o.img);
+    tex.minFilter=THREE.LinearFilter; tex.magFilter=THREE.LinearFilter;
+    const img=new THREE.Mesh(
+      new THREE.PlaneGeometry(1.7*o.prop, 1.7),
+      new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+    grp.add(img);
+    const halo=new THREE.Mesh(new THREE.CircleGeometry(1.15,40),
+      new THREE.MeshBasicMaterial({color:o.cor,transparent:true,opacity:0.18,
+        blending:THREE.AdditiveBlending,depthWrite:false}));
+    halo.position.z=-0.1; grp.add(halo);
+    const anel=new THREE.Mesh(new THREE.TorusGeometry(1.15,0.03,8,44),
+      new THREE.MeshBasicMaterial({color:o.cor,transparent:true,opacity:0.5}));
+    grp.add(anel);
+    grp.userData={...o, halo, anel, fase:Math.random()*6, sel:false, valor:null, contadoAntes:false};
+    objetos3d.push(grp);
+  });
+  raycaster=new THREE.Raycaster();
+  renderer.domElement.addEventListener('pointerdown', onToque);
+  clock=new THREE.Clock();
+  animate();
+}
+function onToque(e){
+  if(travado || painel.classList.contains('on')) return;
+  const nx=(e.clientX/innerWidth)*2-1, ny=-(e.clientY/innerHeight)*2+1;
+  raycaster.setFromCamera({x:nx,y:ny}, camera);
+  const alvos=[]; objetos3d.forEach(g=>g.children.forEach(c=>alvos.push(c)));
+  const hit=raycaster.intersectObjects(alvos,true);
+  if(hit.length){
+    let g=hit[0].object; while(g.parent && !g.userData.tipo) g=g.parent;
+    if(g.userData && g.userData.tipo) abrirTerminal(g);
+  }
+}
+let atual=null, entrada='';
+function abrirTerminal(g){
+  atual=g; g.userData.sel=true;
+  entrada = g.userData.valor!==null ? String(g.userData.valor) : '';
+  pNome.textContent=g.userData.nome;
+  padObj.style.setProperty('--cor', g.userData.corRGB);
+  pVisor.textContent=entrada;
+  painel.classList.add('on');
+  dica.style.opacity=0;
+}
+padObj.querySelectorAll('button[data-q]').forEach(b=>{
+  b.onclick=()=>{
+    const q=b.dataset.q;
+    if(q==='apagar'){ entrada=''; } else { entrada=q; }
+    pVisor.textContent=entrada;
+  };
+});
+document.getElementById('okObj').onclick=()=>{
+  if(entrada===''){ pVisor.textContent='?'; return; }
+  atual.userData.valor=parseInt(entrada);
+  if(!atual.userData.contadoAntes){ atual.userData.contadoAntes=true; contados++; }
+  contExplora.textContent='Contados: '+contados+' de 3';
+  painel.classList.remove('on');
+  atual.userData.sel=false;
+  atual=null;
+  if(contados>=3){ setTimeout(verificar, 700); }
+  else{ mostrarMsg('Toque no próximo objeto',''); }
+};
+function mostrarMsg(t,cls){
+  msg.textContent=t; msg.className='on'+(cls?' '+cls:'');
+  clearTimeout(mostrarMsg._t);
+  mostrarMsg._t=setTimeout(()=>{ msg.className=msg.className.replace('on','').trim(); }, 2600);
+}
+function verificar(){
+  const codigo = objetos3d.map(g=>g.userData.valor).join('');
+  if(codigo===CONFIG.senha){
+    travado=true;
+    mostrarMsg('Leitura confirmada','ok');
+    flash.style.opacity=.75; setTimeout(()=>flash.style.opacity=0,130);
+    const voz=document.getElementById('vozMissao');
+    if(voz){ voz.muted=true; voz.play().then(()=>{voz.pause();voz.currentTime=0;voz.muted=false;}).catch(()=>{voz.muted=false;}); }
+    setTimeout(()=>{
+      document.getElementById('vitoria').classList.add('on');
+      const voz2=document.getElementById('vozMissao');
+      if(voz2){ voz2.muted=false; voz2.currentTime=0; voz2.play().catch(()=>{}); }
+    }, 1500);
+  } else {
+    mostrarMsg('Contagem incorreta. Toquem e contem de novo','err');
+    objetos3d.forEach(g=>{ g.userData.valor=null; g.userData.contadoAntes=false; });
+    contados=0; contExplora.textContent='Contados: 0 de 3';
+  }
+}
+document.getElementById('btnSom').onclick=()=>{
+  const voz=document.getElementById('vozMissao');
+  const g=document.querySelector('.vt-gancho');
+  if(!voz){ if(g) g.textContent='ERRO: áudio não encontrado'; return; }
+  voz.muted=false; voz.currentTime=0;
+  const pr=voz.play();
+  if(pr&&pr.then) pr.then(()=>{ if(g) g.textContent='♪ Tocando a mensagem...'; })
+    .catch(e=>{ if(g) g.textContent='Sem som: '+e.name+' — toque na tela e tente de novo'; });
+};
+const scanline=document.getElementById('scanline');
+let scanY=0;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),0.05), t=clock.elapsedTime;
+  objetos3d.forEach((g)=>{
+    const u=g.userData;
+    g.position.y=Math.sin(t*0.9+u.fase)*0.28;
+    g.rotation.y=Math.sin(t*0.6+u.fase)*0.12;
+    u.anel.rotation.z+=dt*0.5;
+    u.halo.rotation.z-=dt*0.3;
+    const feito=u.valor!==null;
+    const alvo=u.sel?1.22:(feito?0.92:1);
+    g.scale.x+=(alvo-g.scale.x)*Math.min(1,dt*6);
+    g.scale.y=g.scale.z=g.scale.x;
+    u.halo.material.opacity=(u.sel?0.4:(feito?0.28:0.18))+Math.sin(t*2+u.fase)*0.05;
+    u.anel.material.opacity=(u.sel?0.8:(feito?0.7:0.5))+Math.sin(t*2.5+u.fase)*0.1;
+    u.anel.material.color.setHex(feito?0x7affc8:u.cor);
+  });
+  scanY=(scanY+dt*160)%innerHeight;
+  scanline.style.top=scanY+'px';
+  renderer.render(scene,camera);
+}
+addEventListener('resize',()=>{
+  if(!camera) return;
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>

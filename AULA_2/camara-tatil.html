@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Aula 02 — Câmara Tátil</title>
+<link rel="stylesheet" href="aula-2.css">
+</head>
+<body>
+
+<audio id="vozMissao" src="voz-missao2.mp3" preload="auto"></audio>
+
+<div id="semConexao">
+  <div class="sc-box">
+    <div class="sc-icone">⚠</div>
+    <div class="sc-titulo">Não foi possível carregar a nave</div>
+    <div class="sc-texto">Verifique a conexão com a internet e toque para tentar de novo.</div>
+    <button class="sc-btn" onclick="location.reload()">Tentar de novo</button>
+  </div>
+</div>
+
+<button id="atalhoZona" aria-label=" "></button>
+<div id="atalhoMenu">
+  <button class="ab" id="atalhoAtiv">▸ Ir pra atividade</button>
+  <button class="fechar" id="atalhoFechar">fechar</button>
+</div>
+
+<div id="cenaPonte" class="cena">
+  <div id="app"></div>
+  <div id="hudTop">
+    <span class="tag">NAVE <b>CRONOS</b> · SETOR 7</span>
+    <span class="tag">ARQUIVO DE MEMÓRIAS · <b id="statusTxt">INSTÁVEL</b></span>
+  </div>
+  <div class="corner tl"></div><div class="corner tr"></div>
+  <div class="corner bl"></div><div class="corner br"></div>
+  <div id="caption"></div>
+  <button id="irAtividade">Começar a missão</button>
+  <div id="boot"><div class="ln">Inicializando ponte de comando...</div></div>
+</div>
+
+<div id="cenaAtividade" class="cena">
+  <div id="bg"></div>
+  <div id="visor"></div>
+  <div id="head">
+    <span>CÂMARA TÁTIL · <b>MISSÃO 02</b></span>
+    <span>DESTINO · <b>2157</b></span>
+  </div>
+  <div id="leitores">
+    <div class="lt" id="lt0"><div class="box"></div></div>
+    <div class="lt" id="lt1"><div class="box"></div></div>
+    <div class="lt" id="lt2"><div class="box"></div></div>
+  </div>
+  <div id="msg">Quantos de cada textura?</div>
+  <div id="xfer"><div class="bar"><div class="fill" id="fill"></div></div>
+    <div class="pct" id="pct">Estabilizando leitura...</div></div>
+  <div id="pad">
+    <button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button>
+    <button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button>
+    <button class="act" id="clr">Apagar</button>
+    <button data-n="0">0</button>
+    <button class="act" id="snd">Enviar</button>
+  </div>
+  <div id="flash"></div>
+  <button id="tab" aria-label="reiniciar"></button>
+
+  <div id="vitoria">
+    <div class="vt-emblema">
+      <div class="vt-anel"></div>
+      <div class="vt-anel2"></div>
+      <div class="vt-selo">
+        <div class="vt-num">02</div>
+        <div class="vt-check">✓</div>
+      </div>
+    </div>
+    <div class="vt-titulo">Missão 02 concluída!</div>
+    <div class="vt-frag">2º Fragmento do Tempo recuperado</div>
+    <div class="vt-contador">
+      <span class="dot on"></span><span class="dot on"></span><span class="dot"></span><span class="dot"></span>
+      <div class="vt-cont-txt">2 de 4</div>
+    </div>
+    <div class="vt-gancho">José está preparando uma mensagem para vocês...</div>
+    <button id="btnSom" class="vt-som">🔊 Ouvir de novo</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="aula-2.js"></script>
+</body>
+</html>
